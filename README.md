@@ -31,19 +31,20 @@ Then open [http://localhost:3000](http://localhost:3000). To explore with sample
 
 ## Scripts
 
-| Command                | What it does                                    |
-| ---------------------- | ----------------------------------------------- |
-| `npm run dev`          | Start the development server                    |
-| `npm run build`        | Build for production                            |
-| `npm start`            | Run the production build                        |
-| `npm run lint`         | Lint with ESLint                                |
-| `npm run typecheck`    | Type-check with TypeScript                      |
-| `npm run format`       | Format all files with Prettier                  |
-| `npm run format:check` | Check formatting without writing                |
-| `npm run db:migrate`   | Create and apply a migration after schema edits |
-| `npm run db:generate`  | Regenerate the Prisma client                    |
-| `npm run db:seed`      | Reset the demo account and its sample meetings  |
-| `npm run db:studio`    | Browse the database in Prisma Studio            |
+| Command                | What it does                                      |
+| ---------------------- | ------------------------------------------------- |
+| `npm run dev`          | Start the development server                      |
+| `npm run build`        | Build for production                              |
+| `npm start`            | Run the production build                          |
+| `npm run lint`         | Lint with ESLint                                  |
+| `npm run typecheck`    | Type-check with TypeScript                        |
+| `npm test`             | Run the tests with Vitest (watches in a terminal) |
+| `npm run format`       | Format all files with Prettier                    |
+| `npm run format:check` | Check formatting without writing                  |
+| `npm run db:migrate`   | Create and apply a migration after schema edits   |
+| `npm run db:generate`  | Regenerate the Prisma client                      |
+| `npm run db:seed`      | Reset the demo account and its sample meetings    |
+| `npm run db:studio`    | Browse the database in Prisma Studio              |
 
 ## Project structure
 
@@ -67,3 +68,19 @@ Folders are added as they are needed.
 - `src/lib/auth.ts` configures Better Auth (email and password, sessions stored in Postgres).
 - `src/proxy.ts` redirects visitors without a session cookie away from `/dashboard`. It's only a fast first check.
 - `requireUser()` in `src/lib/session.ts` is the real check: it validates the session and redirects to `/sign-in` otherwise. Call it in every page, server action and route handler that needs a user.
+
+## Environment and services
+
+- Environment variables are validated with Zod when the server starts (`src/lib/validation/env.ts`). A missing or malformed value fails with a message naming each variable. In server code, read them from `env` in `src/lib/env.ts`, not `process.env`.
+- `src/lib/storage.ts` holds the S3 client for Garage.
+- `GET /api/health` reports whether the app can reach the database and storage: `{"database":"ok","storage":"ok"}`, or status 503 if either is down.
+
+## Error handling
+
+- `error.tsx` files catch unexpected errors. The dashboard one keeps the sidebar visible and offers a retry. Server errors show a reference that matches the server log.
+- `not-found.tsx` handles unknown URLs.
+- Expected errors, such as a wrong password, are returned from server actions and shown in the form instead of thrown.
+
+## Tests
+
+Tests live next to the code they test (`*.test.ts` / `*.test.tsx`) and run with Vitest and React Testing Library. Async Server Components aren't supported by Vitest, so they'll be covered by end-to-end tests later.
