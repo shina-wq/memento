@@ -9,6 +9,7 @@ A personal AI meeting assistant. Record or upload a meeting, and get a speaker-l
 - [Next.js](https://nextjs.org) (App Router) with TypeScript
 - [Tailwind CSS](https://tailwindcss.com)
 - [PostgreSQL](https://www.postgresql.org) with [Prisma ORM](https://www.prisma.io) 7
+- [Better Auth](https://www.better-auth.com) for email and password sign-in
 - [Garage](https://garagehq.deuxfleurs.fr) for S3-compatible file storage in development
 - ESLint and Prettier
 
@@ -18,6 +19,7 @@ Requirements: Node.js 24 or later, and Docker.
 
 ```bash
 cp .env.example .env    # local development settings
+npx auth@latest secret  # paste the result into BETTER_AUTH_SECRET in .env
 docker compose up -d    # start PostgreSQL and Garage
 npm install             # also generates the Prisma client
 npm run db:migrate      # apply database migrations
@@ -55,3 +57,9 @@ src/
 ```
 
 Folders are added as they are needed.
+
+## Authentication
+
+- `src/lib/auth.ts` configures Better Auth (email and password, sessions stored in Postgres).
+- `src/proxy.ts` redirects visitors without a session cookie away from `/dashboard`. It's only a fast first check.
+- `requireUser()` in `src/lib/session.ts` is the real check: it validates the session and redirects to `/sign-in` otherwise. Call it in every page, server action and route handler that needs a user.
