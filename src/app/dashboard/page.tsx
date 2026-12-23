@@ -1,36 +1,53 @@
+import { MicIcon } from "lucide-react";
 import type { Metadata } from "next";
 import { Suspense } from "react";
 
-import { signOut } from "@/app/(auth)/actions";
+import { PageContainer } from "@/components/dashboard/page-container";
+import {
+  Empty,
+  EmptyDescription,
+  EmptyHeader,
+  EmptyMedia,
+  EmptyTitle,
+} from "@/components/ui/empty";
+import { Skeleton } from "@/components/ui/skeleton";
 import { requireUser } from "@/lib/session";
 
-export const metadata: Metadata = { title: "Dashboard · Memento" };
+export const metadata: Metadata = { title: "Overview · Memento" };
 
-// Placeholder until the dashboard layout is built (Day 4).
-export default function DashboardPage() {
+export default function OverviewPage() {
   return (
-    <main className="mx-auto flex w-full max-w-3xl flex-col gap-6 p-8">
-      <div className="flex items-center justify-between">
-        <h1 className="text-2xl font-semibold tracking-tight">Dashboard</h1>
-        <form action={signOut}>
-          <button type="submit" className="text-sm font-medium underline">
-            Sign out
-          </button>
-        </form>
+    <PageContainer>
+      <div className="flex flex-col gap-1">
+        <Suspense fallback={<Skeleton className="h-8 w-64" />}>
+          <Greeting />
+        </Suspense>
+        <p className="text-muted-foreground">
+          Here&apos;s what&apos;s happening with your meetings.
+        </p>
       </div>
-      <Suspense fallback={<p className="text-zinc-500">Loading…</p>}>
-        <Greeting />
-      </Suspense>
-    </main>
+      <Empty className="border border-dashed">
+        <EmptyHeader>
+          <EmptyMedia variant="icon">
+            <MicIcon />
+          </EmptyMedia>
+          <EmptyTitle>No meetings yet</EmptyTitle>
+          <EmptyDescription>
+            Upload a recording and Memento will turn it into a transcript, a
+            summary and action items. Uploading is coming soon.
+          </EmptyDescription>
+        </EmptyHeader>
+      </Empty>
+    </PageContainer>
   );
 }
 
-// Reads the session, so it streams in behind the Suspense boundary.
 async function Greeting() {
   const user = await requireUser();
+  const firstName = user.name.split(" ")[0];
   return (
-    <p className="text-zinc-600 dark:text-zinc-400">
-      Welcome, {user.name}. Your meetings will show up here.
-    </p>
+    <h2 className="text-2xl font-semibold tracking-tight">
+      Welcome back, {firstName}
+    </h2>
   );
 }

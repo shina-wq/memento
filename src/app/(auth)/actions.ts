@@ -3,36 +3,43 @@
 import { APIError } from "better-auth/api";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
+import { z } from "zod";
 
 import { auth } from "@/lib/auth";
+import {
+  signInSchema,
+  signUpSchema,
+  type FieldErrors,
+} from "@/lib/validation/auth";
 
 export type AuthFormState = {
+  // A problem with the whole form, e.g. wrong email or password.
   error?: string;
+  fieldErrors?: FieldErrors;
   // Sent back so the form keeps what the user typed after an error.
   values?: { name?: string; email?: string };
 };
 
-function getText(formData: FormData, key: string) {
-  const value = formData.get(key);
-  return typeof value === "string" ? value.trim() : "";
+function getValues(formData: FormData) {
+  return {
+    name: formData.get("name")?.toString(),
+    email: formData.get("email")?.toString(),
+  };
 }
 
 export async function signUp(
   _state: AuthFormState,
   formData: FormData,
 ): Promise<AuthFormState> {
-  const name = getText(formData, "name");
-  const email = getText(formData, "email");
-  const password = formData.get("password");
-  const values = { name, email };
-
-  if (!name || !email || typeof password !== "string" || !password) {
-    return { error: "Please fill in every field.", values };
+  const values = getValues(formData);
+  const parsed = signUpSchema.safeParse(Object.fromEntries(formData));
+  if (!parsed.success) {
+    return { fieldErrors: z.flattenError(parsed.error).fieldErrors, values };
   }
 
   try {
     await auth.api.signUpEmail({
-      body: { name, email, password },
+      body: parsed.data,
       headers: await headers(),
     });
   } catch (error) {
@@ -47,17 +54,15 @@ export async function signIn(
   _state: AuthFormState,
   formData: FormData,
 ): Promise<AuthFormState> {
-  const email = getText(formData, "email");
-  const password = formData.get("password");
-  const values = { email };
-
-  if (!email || typeof password !== "string" || !password) {
-    return { error: "Please enter your email and password.", values };
+  const values = getValues(formData);
+  const parsed = signInSchema.safeParse(Object.fromEntries(formData));
+  if (!parsed.success) {
+    return { fieldErrors: z.flattenError(parsed.error).fieldErrors, values };
   }
 
   try {
     await auth.api.signInEmail({
-      body: { email, password },
+      body: parsed.data,
       headers: await headers(),
     });
   } catch (error) {

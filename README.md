@@ -7,7 +7,7 @@ A personal AI meeting assistant. Record or upload a meeting, and get a speaker-l
 ## Tech stack
 
 - [Next.js](https://nextjs.org) (App Router) with TypeScript
-- [Tailwind CSS](https://tailwindcss.com)
+- [Tailwind CSS](https://tailwindcss.com) and [shadcn/ui](https://ui.shadcn.com) (Base UI), with light and dark themes via [next-themes](https://github.com/pacocoursey/next-themes)
 - [PostgreSQL](https://www.postgresql.org) with [Prisma ORM](https://www.prisma.io) 7
 - [Better Auth](https://www.better-auth.com) for email and password sign-in
 - [Garage](https://garagehq.deuxfleurs.fr) for S3-compatible file storage in development
@@ -51,8 +51,10 @@ docs/           Roadmap and design notes
 prisma/         Database schema and migrations
 src/
   app/          Routes, layouts and pages (Next.js App Router)
-  components/   Reusable UI components
+  components/   App components (dashboard/ holds the sidebar and header)
+    ui/         shadcn/ui components (add more with npx shadcn@latest add)
   generated/    Generated Prisma client (not committed)
+  hooks/        React hooks
   lib/          Shared utilities and server-side code
 ```
 
