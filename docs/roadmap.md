@@ -32,7 +32,7 @@ Start with uploaded recordings, not live capture. Until a meeting recorder exist
 
 ### Phase 1 — Foundation
 
-*Start here.*
+_Start here._
 
 **Goal:** Set up the application and its core structure.
 
@@ -102,7 +102,7 @@ Start with uploaded recordings, not live capture. Until a meeting recorder exist
 - Add a "My action items" view across all meetings, with done / not done.
 - Add transcript search (Postgres full-text search).
 - Add meeting history and filters.
-- *Stretch:* "Ask my meetings": questions across all transcripts using pgvector, with answers that cite meetings and timestamps.
+- _Stretch:_ "Ask my meetings": questions across all transcripts using pgvector, with answers that cite meetings and timestamps.
 
 **Deliverable:** A workspace I use to review meetings and keep track of what I owe people.
 
@@ -116,7 +116,7 @@ Start with uploaded recordings, not live capture. Until a meeting recorder exist
 - Start and stop recording from the tray, with a visible "recording" indicator.
 - Upload the finished recording to Memento automatically, into the Phase 3 pipeline.
 - Tell other participants I'm recording, and follow the local rules on recording consent.
-- *Stretch:* detect when a meeting starts and offer to record.
+- _Stretch:_ detect when a meeting starts and offer to record.
 
 **Deliverable:** I click Record at the start of a meeting, and the report shows up in Memento after it ends.
 
@@ -149,31 +149,31 @@ Start with uploaded recordings, not live capture. Until a meeting recorder exist
 
 ## Recommended development order
 
-| Milestone | Phases | Outcome |
-| --- | --- | --- |
-| MVP | 1–4 | Upload audio → speaker-labelled transcript → AI report |
-| Daily driver | 5–6 | Meeting workspace and one-click recording |
-| Free and private | 7 | Fully local transcription and AI |
-| Portfolio-ready | 8 | Public demo, docs, CI and write-up |
+| Milestone        | Phases | Outcome                                                |
+| ---------------- | ------ | ------------------------------------------------------ |
+| MVP              | 1–4    | Upload audio → speaker-labelled transcript → AI report |
+| Daily driver     | 5–6    | Meeting workspace and one-click recording              |
+| Free and private | 7      | Fully local transcription and AI                       |
+| Portfolio-ready  | 8      | Public demo, docs, CI and write-up                     |
 
 The MVP is already a strong portfolio piece. Phases 6 and 7 add the most interesting engineering to talk about.
 
 ## Tech stack
 
-| Layer | Technology |
-| --- | --- |
-| Frontend | Next.js (App Router), TypeScript, Tailwind |
-| Backend | Next.js route handlers and server actions |
-| Database | PostgreSQL + Prisma |
-| File storage | S3-compatible storage (MinIO locally), with presigned uploads |
-| Background jobs | pg-boss (job queue inside Postgres) |
-| Speech-to-text (hosted) | Deepgram, with built-in speaker labels and $200 free credit |
-| Speech-to-text (local) | WhisperX in a Python/FastAPI worker |
-| AI processing | A cheap hosted LLM with structured outputs; Ollama for local mode |
-| Search | Postgres full-text search; pgvector for "ask my meetings" |
-| Authentication | Better Auth or Auth.js |
-| Desktop recorder | Tauri (Rust) with WASAPI mic + loopback capture |
-| Deployment | Docker Compose locally; a free or cheap host for the demo |
+| Layer                   | Technology                                                        |
+| ----------------------- | ----------------------------------------------------------------- |
+| Frontend                | Next.js (App Router), TypeScript, Tailwind                        |
+| Backend                 | Next.js route handlers and server actions                         |
+| Database                | PostgreSQL + Prisma                                               |
+| File storage            | S3-compatible storage (MinIO locally), with presigned uploads     |
+| Background jobs         | pg-boss (job queue inside Postgres)                               |
+| Speech-to-text (hosted) | Deepgram, with built-in speaker labels and $200 free credit       |
+| Speech-to-text (local)  | WhisperX in a Python/FastAPI worker                               |
+| AI processing           | A cheap hosted LLM with structured outputs; Ollama for local mode |
+| Search                  | Postgres full-text search; pgvector for "ask my meetings"         |
+| Authentication          | Better Auth or Auth.js                                            |
+| Desktop recorder        | Tauri (Rust) with WASAPI mic + loopback capture                   |
+| Deployment              | Docker Compose locally; a free or cheap host for the demo         |
 
 Notes on the choices:
 
@@ -195,10 +195,10 @@ Settle these before you start building:
 
 Two open-source local meeting-note apps already exist. Memento is for learning and for my portfolio, so I use them as references and a benchmark, not as a base to fork.
 
-| Project | License | Stack | Windows | Role in Memento |
-| --- | --- | --- | --- | --- |
-| [Meetily](https://github.com/Zackriya-Solutions/meetily) | MIT (Community Edition; PRO is a separate paid product) | Tauri + Rust, Next.js frontend, whisper.cpp / Parakeet, Ollama or cloud LLMs | Yes | Main reference for the Phase 6 recorder and Phase 7 local models; stopgap tool now; benchmark |
-| [anarlog](https://github.com/fastrepl/anarlog) (formerly Hyprnote) | MIT, except `enterprise/`, which is commercial | Native Rust (GPUI), Rust crates for audio capture, transcription and diarization | Beta | Second reference, mainly for diarization |
+| Project                                                            | License                                                 | Stack                                                                            | Windows | Role in Memento                                                                               |
+| ------------------------------------------------------------------ | ------------------------------------------------------- | -------------------------------------------------------------------------------- | ------- | --------------------------------------------------------------------------------------------- |
+| [Meetily](https://github.com/Zackriya-Solutions/meetily)           | MIT (Community Edition; PRO is a separate paid product) | Tauri + Rust, Next.js frontend, whisper.cpp / Parakeet, Ollama or cloud LLMs     | Yes     | Main reference for the Phase 6 recorder and Phase 7 local models; stopgap tool now; benchmark |
+| [anarlog](https://github.com/fastrepl/anarlog) (formerly Hyprnote) | MIT, except `enterprise/`, which is commercial          | Native Rust (GPUI), Rust crates for audio capture, transcription and diarization | Beta    | Second reference, mainly for diarization                                                      |
 
 How I use them:
 
@@ -227,15 +227,15 @@ Once that works reliably, Memento has a solid foundation.
 
 ## Phase 1: Foundation timeline
 
-| Day | Tasks | Expected outcome |
-| --- | --- | --- |
-| Day 1 | Set up Next.js, TypeScript, Tailwind, ESLint/Prettier, the GitHub repository and the project structure. | The application runs locally. |
-| Day 2 | Set up Docker Compose with PostgreSQL and MinIO. Configure Prisma and the first schema: user, meeting, transcript segment, report, action item, job. | Database connection and migrations work. |
-| Day 3 | Add authentication with Better Auth or Auth.js. Protect the dashboard routes. | I can register, log in and log out. |
-| Day 4 | Build the dashboard layout: sidebar, header and navigation. | The main application shell is ready. |
-| Day 5 | Write a seed script and the meeting list and meeting card components. | The dashboard shows (seeded) meeting data. |
-| Day 6 | Connect to MinIO from the app, validate environment variables at startup (e.g. Zod), and add error handling and basic tests. | The foundation is reliable and ready for uploads. |
-| Day 7 | Review, fix issues, write the setup instructions and set up CI (lint and type-check). | Phase 1 is complete. |
+| Day   | Tasks                                                                                                                                                | Expected outcome                                  |
+| ----- | ---------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------- |
+| Day 1 | Set up Next.js, TypeScript, Tailwind, ESLint/Prettier, the GitHub repository and the project structure.                                              | The application runs locally.                     |
+| Day 2 | Set up Docker Compose with PostgreSQL and MinIO. Configure Prisma and the first schema: user, meeting, transcript segment, report, action item, job. | Database connection and migrations work.          |
+| Day 3 | Add authentication with Better Auth or Auth.js. Protect the dashboard routes.                                                                        | I can register, log in and log out.               |
+| Day 4 | Build the dashboard layout: sidebar, header and navigation.                                                                                          | The main application shell is ready.              |
+| Day 5 | Write a seed script and the meeting list and meeting card components.                                                                                | The dashboard shows (seeded) meeting data.        |
+| Day 6 | Connect to MinIO from the app, validate environment variables at startup (e.g. Zod), and add error handling and basic tests.                         | The foundation is reliable and ready for uploads. |
+| Day 7 | Review, fix issues, write the setup instructions and set up CI (lint and type-check).                                                                | Phase 1 is complete.                              |
 
 ## Definition of done
 

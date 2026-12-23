@@ -1,0 +1,100 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+// Matches Better Auth's core user model. Better Auth adds Session, Account
+// and Verification on Day 3.
+model User {
+  id            String    @id
+  name          String
+  email         String    @unique
+  emailVerified Boolean   @default(false)
+  image         String?
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+  meetings      Meeting[]
+
+  @@map("user")
+}
+
+enum MeetingStatus {
+  UPLOADED
+  TRANSCRIBING
+  ANALYZING
+  READY
+  FAILED
+}
+
+model Meeting {
+  id              String        @id @default(cuid())
+  userId          String
+  user            User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  title           String
+  status          MeetingStatus @default(UPLOADED)
+  // Object key of the audio file in S3 storage.
+  audioKey        String
+  durationSeconds Int?
+  // Why processing failed, when status is FAILED.
+  error           String?
+  recordedAt      DateTime?
+  createdAt       DateTime      @default(now())
+  updatedAt       DateTime      @updatedAt
+
+  segments    TranscriptSegment[]
+  report      Report?
+  actionItems ActionItem[]
+
+  @@index([userId, createdAt])
+  @@map("meeting")
+}
+
+model TranscriptSegment {
+  id          String       @id @default(cuid())
+  meetingId   String
+  meeting     Meeting      @relation(fields: [meetingId], references: [id], onDelete: Cascade)
+  // Label from the speech-to-text service, e.g. "Speaker 1".
+  speaker     String
+  startMs     Int
+  endMs       Int
+  text        String
+  actionItems ActionItem[]
+
+  @@index([meetingId, startMs])
+  @@map("transcript_segment")
+}
+
+model Report {
+  id        String   @id @default(cuid())
+  meetingId String   @unique
+  meeting   Meeting  @relation(fields: [meetingId], references: [id], onDelete: Cascade)
+  summary   String
+  keyPoints String[]
+  decisions String[]
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@map("report")
+}
+
+model ActionItem {
+  id              String             @id @default(cuid())
+  meetingId       String
+  meeting         Meeting            @relation(fields: [meetingId], references: [id], onDelete: Cascade)
+  // The transcript segment this item came from, so the UI can link back to it.
+  sourceSegmentId String?
+  sourceSegment   TranscriptSegment? @relation(fields: [sourceSegmentId], references: [id], onDelete: SetNull)
+  text            String
+  owner           String?
+  dueDate         DateTime?
+  done            Boolean            @default(false)
+  createdAt       DateTime           @default(now())
+  updatedAt       DateTime           @updatedAt
+
+  @@index([meetingId])
+  @@map("action_item")
+}

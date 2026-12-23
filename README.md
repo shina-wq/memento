@@ -2,20 +2,25 @@
 
 A personal AI meeting assistant. Record or upload a meeting, and get a speaker-labelled transcript, a summary, decisions and action items.
 
-> Work in progress: Phase 1 (foundation).
+> Work in progress: Phase 1 (foundation). See the [roadmap](docs/roadmap.md).
 
 ## Tech stack
 
 - [Next.js](https://nextjs.org) (App Router) with TypeScript
 - [Tailwind CSS](https://tailwindcss.com)
+- [PostgreSQL](https://www.postgresql.org) with [Prisma ORM](https://www.prisma.io) 7
+- [Garage](https://garagehq.deuxfleurs.fr) for S3-compatible file storage in development
 - ESLint and Prettier
 
 ## Getting started
 
-Requirements: Node.js 24 or later.
+Requirements: Node.js 24 or later, and Docker.
 
 ```bash
-npm install
+cp .env.example .env    # local development settings
+docker compose up -d    # start PostgreSQL and Garage
+npm install             # also generates the Prisma client
+npm run db:migrate      # apply database migrations
 npm run dev
 ```
 
@@ -23,22 +28,29 @@ Then open [http://localhost:3000](http://localhost:3000).
 
 ## Scripts
 
-| Command                | What it does                     |
-| ---------------------- | -------------------------------- |
-| `npm run dev`          | Start the development server     |
-| `npm run build`        | Build for production             |
-| `npm start`            | Run the production build         |
-| `npm run lint`         | Lint with ESLint                 |
-| `npm run typecheck`    | Type-check with TypeScript       |
-| `npm run format`       | Format all files with Prettier   |
-| `npm run format:check` | Check formatting without writing |
+| Command                | What it does                                    |
+| ---------------------- | ----------------------------------------------- |
+| `npm run dev`          | Start the development server                    |
+| `npm run build`        | Build for production                            |
+| `npm start`            | Run the production build                        |
+| `npm run lint`         | Lint with ESLint                                |
+| `npm run typecheck`    | Type-check with TypeScript                      |
+| `npm run format`       | Format all files with Prettier                  |
+| `npm run format:check` | Check formatting without writing                |
+| `npm run db:migrate`   | Create and apply a migration after schema edits |
+| `npm run db:generate`  | Regenerate the Prisma client                    |
+| `npm run db:studio`    | Browse the database in Prisma Studio            |
 
 ## Project structure
 
 ```
+docker/         Config for local services (Garage)
+docs/           Roadmap and design notes
+prisma/         Database schema and migrations
 src/
   app/          Routes, layouts and pages (Next.js App Router)
   components/   Reusable UI components
+  generated/    Generated Prisma client (not committed)
   lib/          Shared utilities and server-side code
 ```
 
