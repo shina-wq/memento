@@ -241,17 +241,19 @@ Once that works reliably, Memento has a solid foundation.
 
 Check every item before moving to Phase 2.
 
-- [ ] Next.js application set up and running.
-- [ ] Clean, organized project structure, with linting and formatting.
-- [ ] `docker compose up` starts PostgreSQL and MinIO.
-- [ ] Prisma configured, with migrations.
-- [ ] First schema created: user, meeting, transcript segment, report, action item, job.
-- [ ] Seed script fills the database with sample meetings.
-- [ ] Registration, login and logout working through an auth library.
-- [ ] Dashboard routes protected.
-- [ ] Dashboard layout built.
-- [ ] App can read from and write to MinIO.
-- [ ] Environment variables validated at startup.
-- [ ] Basic validation and error handling.
-- [ ] CI runs lint and type-check on every push.
-- [ ] README with setup instructions.
+Phase 1 was completed on 2026-12-23.
+
+- [x] Next.js application set up and running.
+- [x] Clean, organized project structure, with linting and formatting.
+- [x] `docker compose up` starts PostgreSQL and MinIO. _Garage replaced MinIO, whose community edition was archived in April 2026._
+- [x] Prisma configured, with migrations.
+- [x] First schema created: user, meeting, transcript segment, report, action item, job. _No job table: pg-boss (Phase 3) keeps its own._
+- [x] Seed script fills the database with sample meetings.
+- [x] Registration, login and logout working through an auth library.
+- [x] Dashboard routes protected.
+- [x] Dashboard layout built.
+- [x] App can read from and write to MinIO (Garage).
+- [x] Environment variables validated at startup.
+- [x] Basic validation and error handling.
+- [x] CI runs lint and type-check on every push. _It also checks formatting, runs the tests and builds the app._
+- [x] README with setup instructions.
