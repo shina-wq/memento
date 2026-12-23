@@ -1,31 +1,32 @@
-import { MicIcon } from "lucide-react";
 import type { Metadata } from "next";
+import { Suspense } from "react";
 
 import { PageContainer } from "@/components/dashboard/page-container";
 import {
-  Empty,
-  EmptyDescription,
-  EmptyHeader,
-  EmptyMedia,
-  EmptyTitle,
-} from "@/components/ui/empty";
+  MeetingList,
+  MeetingListSkeleton,
+} from "@/components/meetings/meeting-list";
+import { getMeetings } from "@/lib/meetings";
 
 export const metadata: Metadata = { title: "Meetings · Memento" };
 
 export default function MeetingsPage() {
   return (
     <PageContainer>
-      <Empty className="border border-dashed">
-        <EmptyHeader>
-          <EmptyMedia variant="icon">
-            <MicIcon />
-          </EmptyMedia>
-          <EmptyTitle>No meetings yet</EmptyTitle>
-          <EmptyDescription>
-            Your recorded and uploaded meetings will be listed here.
-          </EmptyDescription>
-        </EmptyHeader>
-      </Empty>
+      <div className="flex flex-col gap-1">
+        <h2 className="text-2xl font-semibold tracking-tight">Meetings</h2>
+        <p className="text-muted-foreground">
+          Every meeting you&apos;ve recorded or uploaded, newest first.
+        </p>
+      </div>
+      <Suspense fallback={<MeetingListSkeleton count={6} />}>
+        <AllMeetings />
+      </Suspense>
     </PageContainer>
   );
+}
+
+async function AllMeetings() {
+  const meetings = await getMeetings();
+  return <MeetingList meetings={meetings} />;
 }

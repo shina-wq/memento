@@ -23,10 +23,11 @@ npx auth@latest secret  # paste the result into BETTER_AUTH_SECRET in .env
 docker compose up -d    # start PostgreSQL and Garage
 npm install             # also generates the Prisma client
 npm run db:migrate      # apply database migrations
+npm run db:seed         # optional: add a demo account with sample meetings
 npm run dev
 ```
 
-Then open [http://localhost:3000](http://localhost:3000).
+Then open [http://localhost:3000](http://localhost:3000). To explore with sample data, sign in with the demo account defined in `prisma/seed.ts`. Running the seed again resets that account.
 
 ## Scripts
 
@@ -41,6 +42,7 @@ Then open [http://localhost:3000](http://localhost:3000).
 | `npm run format:check` | Check formatting without writing                |
 | `npm run db:migrate`   | Create and apply a migration after schema edits |
 | `npm run db:generate`  | Regenerate the Prisma client                    |
+| `npm run db:seed`      | Reset the demo account and its sample meetings  |
 | `npm run db:studio`    | Browse the database in Prisma Studio            |
 
 ## Project structure

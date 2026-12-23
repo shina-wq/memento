@@ -1,16 +1,20 @@
-import { MicIcon } from "lucide-react";
+import { ArrowRightIcon } from "lucide-react";
 import type { Metadata } from "next";
+import Link from "next/link";
 import { Suspense } from "react";
 
+import {
+  OverviewStats,
+  OverviewStatsSkeleton,
+} from "@/components/dashboard/overview-stats";
 import { PageContainer } from "@/components/dashboard/page-container";
 import {
-  Empty,
-  EmptyDescription,
-  EmptyHeader,
-  EmptyMedia,
-  EmptyTitle,
-} from "@/components/ui/empty";
+  MeetingList,
+  MeetingListSkeleton,
+} from "@/components/meetings/meeting-list";
+import { buttonVariants } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
+import { getMeetings } from "@/lib/meetings";
 import { requireUser } from "@/lib/session";
 
 export const metadata: Metadata = { title: "Overview · Memento" };
@@ -26,18 +30,26 @@ export default function OverviewPage() {
           Here&apos;s what&apos;s happening with your meetings.
         </p>
       </div>
-      <Empty className="border border-dashed">
-        <EmptyHeader>
-          <EmptyMedia variant="icon">
-            <MicIcon />
-          </EmptyMedia>
-          <EmptyTitle>No meetings yet</EmptyTitle>
-          <EmptyDescription>
-            Upload a recording and Memento will turn it into a transcript, a
-            summary and action items. Uploading is coming soon.
-          </EmptyDescription>
-        </EmptyHeader>
-      </Empty>
+
+      <Suspense fallback={<OverviewStatsSkeleton />}>
+        <OverviewStats />
+      </Suspense>
+
+      <section className="flex flex-col gap-4">
+        <div className="flex items-center justify-between">
+          <h3 className="font-semibold">Recent meetings</h3>
+          <Link
+            href="/dashboard/meetings"
+            className={buttonVariants({ variant: "ghost", size: "sm" })}
+          >
+            View all
+            <ArrowRightIcon />
+          </Link>
+        </div>
+        <Suspense fallback={<MeetingListSkeleton />}>
+          <RecentMeetings />
+        </Suspense>
+      </section>
     </PageContainer>
   );
 }
@@ -50,4 +62,9 @@ async function Greeting() {
       Welcome back, {firstName}
     </h2>
   );
+}
+
+async function RecentMeetings() {
+  const meetings = await getMeetings({ take: 3 });
+  return <MeetingList meetings={meetings} />;
 }

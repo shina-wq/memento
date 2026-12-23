@@ -1,32 +1,32 @@
-import { ListChecksIcon } from "lucide-react";
 import type { Metadata } from "next";
+import { Suspense } from "react";
 
-import { PageContainer } from "@/components/dashboard/page-container";
 import {
-  Empty,
-  EmptyDescription,
-  EmptyHeader,
-  EmptyMedia,
-  EmptyTitle,
-} from "@/components/ui/empty";
+  ActionItemList,
+  ActionItemListSkeleton,
+} from "@/components/action-items/action-item-list";
+import { PageContainer } from "@/components/dashboard/page-container";
+import { getActionItems } from "@/lib/meetings";
 
 export const metadata: Metadata = { title: "Action items · Memento" };
 
 export default function ActionItemsPage() {
   return (
     <PageContainer>
-      <Empty className="border border-dashed">
-        <EmptyHeader>
-          <EmptyMedia variant="icon">
-            <ListChecksIcon />
-          </EmptyMedia>
-          <EmptyTitle>No action items yet</EmptyTitle>
-          <EmptyDescription>
-            Tasks from your meetings will show up here, so you can track what
-            you owe people.
-          </EmptyDescription>
-        </EmptyHeader>
-      </Empty>
+      <div className="flex flex-col gap-1">
+        <h2 className="text-2xl font-semibold tracking-tight">Action items</h2>
+        <p className="text-muted-foreground">
+          Tasks from all your meetings. Open items come first.
+        </p>
+      </div>
+      <Suspense fallback={<ActionItemListSkeleton />}>
+        <AllActionItems />
+      </Suspense>
     </PageContainer>
   );
+}
+
+async function AllActionItems() {
+  const items = await getActionItems();
+  return <ActionItemList items={items} />;
 }
