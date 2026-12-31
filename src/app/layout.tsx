@@ -1,7 +1,8 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
 
 import { ThemeProvider } from "@/components/theme-provider";
+import { env } from "@/lib/env";
 
 import "./globals.css";
 
@@ -15,10 +16,36 @@ const geistMono = Geist_Mono({
   subsets: ["latin"],
 });
 
+const description =
+  "Record or upload a meeting and get a speaker-labelled transcript, a summary, decisions and action items.";
+
 export const metadata: Metadata = {
-  title: "Memento",
-  description:
-    "Personal AI meeting assistant: transcripts, summaries and action items.",
+  // Turns relative URLs (the Open Graph image, canonical links) into
+  // absolute ones. BETTER_AUTH_URL is the app's own base URL.
+  metadataBase: new URL(env.BETTER_AUTH_URL),
+  title: {
+    default: "Memento · AI meeting notes",
+    // Pages set only their own name, e.g. "Meetings" → "Meetings · Memento".
+    template: "%s · Memento",
+  },
+  description,
+  applicationName: "Memento",
+  openGraph: {
+    type: "website",
+    siteName: "Memento",
+    title: "Memento · AI meeting notes",
+    description,
+    url: "/",
+  },
+  twitter: { card: "summary_large_image" },
+};
+
+// Matches the light and dark theme backgrounds (browser UI on mobile).
+export const viewport: Viewport = {
+  themeColor: [
+    { media: "(prefers-color-scheme: light)", color: "#ffffff" },
+    { media: "(prefers-color-scheme: dark)", color: "#0a0a0a" },
+  ],
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {

@@ -17,7 +17,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { getMeetings } from "@/lib/meetings";
 import { requireUser } from "@/lib/session";
 
-export const metadata: Metadata = { title: "Overview · Memento" };
+export const metadata: Metadata = { title: "Overview" };
 
 export default function OverviewPage() {
   return (

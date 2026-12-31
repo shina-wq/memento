@@ -1,10 +1,14 @@
 import "server-only";
 
 import {
+  GetObjectCommand,
   HeadBucketCommand,
+  HeadObjectCommand,
+  NotFound,
   PutBucketCorsCommand,
   S3Client,
 } from "@aws-sdk/client-s3";
+import { getSignedUrl } from "@aws-sdk/s3-request-presigner";
 
 import { env } from "@/lib/env";
 
@@ -49,5 +53,29 @@ export async function configureBucketCors() {
         ],
       },
     }),
+  );
+}
+
+// Long enough to listen to most meetings and seek around in them; reloading
+// the page gives a fresh URL.
+const AUDIO_URL_TTL_SECONDS = 60 * 60;
+
+/**
+ * A short-lived URL for playing a stored file, or null if the file is
+ * missing. The bucket stays private: only someone with the URL can read it.
+ */
+export async function getAudioUrl(key: string) {
+  try {
+    await storage.send(
+      new HeadObjectCommand({ Bucket: env.S3_BUCKET, Key: key }),
+    );
+  } catch (error) {
+    if (error instanceof NotFound) return null;
+    throw error;
+  }
+  return getSignedUrl(
+    storage,
+    new GetObjectCommand({ Bucket: env.S3_BUCKET, Key: key }),
+    { expiresIn: AUDIO_URL_TTL_SECONDS },
   );
 }

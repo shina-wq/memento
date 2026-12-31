@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">
+  <!-- The app's logo mark: Lucide's audio-lines icon on the primary color. -->
+  <style>
+    rect { fill: #171717; }
+    g { stroke: #fafafa; }
+    @media (prefers-color-scheme: dark) {
+      rect { fill: #e5e5e5; }
+      g { stroke: #171717; }
+    }
+  </style>
+  <rect width="32" height="32" rx="8" />
+  <g transform="translate(6 6) scale(0.8333)" fill="none" stroke-width="2.4" stroke-linecap="round">
+    <path d="M2 10v3" /><path d="M6 6v11" /><path d="M10 3v18" />
+    <path d="M14 8v7" /><path d="M18 5v13" /><path d="M22 10v3" />
+  </g>
+</svg>

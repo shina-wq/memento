@@ -135,7 +135,7 @@ export function UploadForm() {
       if (!completed.ok) return showError(completed);
 
       // Stay busy until the next page shows.
-      router.push("/dashboard/meetings");
+      router.push(`/dashboard/meetings/${completed.meetingId}`);
     } catch (error) {
       setPhase("idle");
       if (error instanceof UploadError) {

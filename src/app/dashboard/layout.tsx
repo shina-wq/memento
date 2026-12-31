@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import { Suspense, type ReactNode } from "react";
 
 import { AppSidebar } from "@/components/dashboard/app-sidebar";
@@ -6,6 +7,9 @@ import { NavUser, NavUserSkeleton } from "@/components/dashboard/nav-user";
 import { SidebarInset, SidebarProvider } from "@/components/ui/sidebar";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { requireUser } from "@/lib/session";
+
+// Private pages: keep them out of search results.
+export const metadata: Metadata = { robots: { index: false, follow: false } };
 
 export default function DashboardLayout({ children }: { children: ReactNode }) {
   return (

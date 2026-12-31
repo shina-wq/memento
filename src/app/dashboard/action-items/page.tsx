@@ -8,7 +8,7 @@ import {
 import { PageContainer } from "@/components/dashboard/page-container";
 import { getActionItems } from "@/lib/meetings";
 
-export const metadata: Metadata = { title: "Action items · Memento" };
+export const metadata: Metadata = { title: "Action items" };
 
 export default function ActionItemsPage() {
   return (

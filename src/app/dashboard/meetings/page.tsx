@@ -11,7 +11,7 @@ import {
 import { buttonVariants } from "@/components/ui/button";
 import { getMeetings } from "@/lib/meetings";
 
-export const metadata: Metadata = { title: "Meetings · Memento" };
+export const metadata: Metadata = { title: "Meetings" };
 
 export default function MeetingsPage() {
   return (

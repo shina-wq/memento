@@ -30,7 +30,12 @@ export function MeetingList({ meetings }: { meetings: MeetingListItem[] }) {
           className="animate-in duration-500 fill-mode-both fade-in slide-in-from-bottom-2"
           style={{ animationDelay: `${index * 60}ms` }}
         >
-          <MeetingCard meeting={meeting} />
+          <Link
+            href={`/dashboard/meetings/${meeting.id}`}
+            className="block h-full rounded-xl outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
+          >
+            <MeetingCard meeting={meeting} />
+          </Link>
         </div>
       ))}
     </div>

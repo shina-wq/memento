@@ -4,7 +4,7 @@ import { PageContainer } from "@/components/dashboard/page-container";
 import { UploadForm } from "@/components/meetings/upload-form";
 import { Card, CardContent } from "@/components/ui/card";
 
-export const metadata: Metadata = { title: "Upload a recording · Memento" };
+export const metadata: Metadata = { title: "Upload a recording" };
 
 export default function UploadPage() {
   return (

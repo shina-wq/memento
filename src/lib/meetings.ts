@@ -1,5 +1,7 @@
 import "server-only";
 
+import { cache } from "react";
+
 import { prisma } from "@/lib/prisma";
 import { requireUser } from "@/lib/session";
 
@@ -30,6 +32,29 @@ export async function getMeetings({ take }: { take?: number } = {}) {
 }
 
 export type MeetingListItem = Awaited<ReturnType<typeof getMeetings>>[number];
+
+/** One of the user's meetings, or null. Cached per request, so the page and its metadata share one query. */
+export const getMeeting = cache(async (id: string) => {
+  const user = await requireUser();
+  return prisma.meeting.findFirst({
+    where: { id, userId: user.id },
+    select: {
+      id: true,
+      title: true,
+      status: true,
+      error: true,
+      audioKey: true,
+      audioSizeBytes: true,
+      audioContentType: true,
+      durationSeconds: true,
+      recordedAt: true,
+      createdAt: true,
+      report: { select: { summary: true } },
+    },
+  });
+});
+
+export type MeetingDetail = NonNullable<Awaited<ReturnType<typeof getMeeting>>>;
 
 export async function getOverviewStats() {
   const user = await requireUser();
