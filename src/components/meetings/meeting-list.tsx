@@ -1,8 +1,11 @@
-import { MicIcon } from "lucide-react";
+import { MicIcon, UploadIcon } from "lucide-react";
+import Link from "next/link";
 
+import { buttonVariants } from "@/components/ui/button";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import {
   Empty,
+  EmptyContent,
   EmptyDescription,
   EmptyHeader,
   EmptyMedia,
@@ -63,9 +66,15 @@ function MeetingsEmpty() {
         <EmptyTitle>No meetings yet</EmptyTitle>
         <EmptyDescription>
           Upload a recording and Memento will turn it into a transcript, a
-          summary and action items. Uploading is coming soon.
+          summary and action items.
         </EmptyDescription>
       </EmptyHeader>
+      <EmptyContent>
+        <Link href="/dashboard/meetings/new" className={buttonVariants()}>
+          <UploadIcon />
+          Upload recording
+        </Link>
+      </EmptyContent>
     </Empty>
   );
 }
