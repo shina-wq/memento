@@ -33,19 +33,23 @@ enum MeetingStatus {
 }
 
 model Meeting {
-  id              String        @id @default(cuid())
-  userId          String
-  user            User          @relation(fields: [userId], references: [id], onDelete: Cascade)
-  title           String
-  status          MeetingStatus @default(UPLOADED)
-  // Object key of the audio file in S3 storage.
-  audioKey        String
-  durationSeconds Int?
+  id               String        @id @default(cuid())
+  userId           String
+  user             User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  title            String
+  status           MeetingStatus @default(UPLOADED)
+  // Object key of the audio file in S3 storage. Unique, so one upload can
+  // never become two meetings.
+  audioKey         String        @unique
+  audioSizeBytes   Int
+  // Content type the file is stored with, e.g. "audio/mpeg".
+  audioContentType String
+  durationSeconds  Int?
   // Why processing failed, when status is FAILED.
-  error           String?
-  recordedAt      DateTime?
-  createdAt       DateTime      @default(now())
-  updatedAt       DateTime      @updatedAt
+  error            String?
+  recordedAt       DateTime?
+  createdAt        DateTime      @default(now())
+  updatedAt        DateTime      @updatedAt
 
   segments    TranscriptSegment[]
   report      Report?

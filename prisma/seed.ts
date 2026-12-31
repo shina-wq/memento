@@ -235,6 +235,9 @@ async function main() {
         title: meeting.title,
         status: meeting.status,
         audioKey: `seed/meeting-${index + 1}.mp3`,
+        // No file is stored yet; the size is what a 128 kbps MP3 would be.
+        audioSizeBytes: meeting.minutes * 60 * 16_000,
+        audioContentType: "audio/mpeg",
         durationSeconds: meeting.minutes * 60,
         error: meeting.error,
         recordedAt: daysFromNow(-meeting.daysAgo),

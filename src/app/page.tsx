@@ -7,7 +7,10 @@ export default function Home() {
   return (
     <main className="flex flex-1 flex-col items-center justify-center p-8">
       <div className="flex max-w-xl animate-in flex-col items-center gap-6 text-center duration-700 fade-in slide-in-from-bottom-4">
-        <LogoMark />
+        <div className="flex items-center gap-2 text-lg font-semibold tracking-tight">
+          <LogoMark />
+          Memento
+        </div>
         <h1 className="text-4xl font-semibold tracking-tight text-balance sm:text-5xl">
           Remember every meeting
         </h1>
