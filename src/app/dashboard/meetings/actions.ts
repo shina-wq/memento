@@ -8,6 +8,7 @@ import {
 } from "@aws-sdk/client-s3";
 import { getSignedUrl } from "@aws-sdk/s3-request-presigner";
 import { revalidatePath } from "next/cache";
+import { redirect } from "next/navigation";
 import { z } from "zod";
 
 import { isOwnAudioKey, newAudioKey } from "@/lib/audio-key";
@@ -144,4 +145,26 @@ export async function completeUpload(
   // The overview and meetings pages both list meetings.
   revalidatePath("/dashboard", "layout");
   return { ok: true, meetingId: meeting.id };
+}
+
+export async function deleteMeeting(
+  meetingId: string,
+): Promise<ActionError | undefined> {
+  const user = await requireUser();
+  const meeting = await prisma.meeting.findFirst({
+    where: { id: meetingId, userId: user.id },
+    select: { audioKey: true },
+  });
+  if (!meeting) return { ok: false, error: "This meeting doesn't exist." };
+
+  // Audio first: if that fails, the meeting stays and deleting can be
+  // retried. Deleting a file that's already gone succeeds.
+  await storage.send(
+    new DeleteObjectCommand({ Bucket: env.S3_BUCKET, Key: meeting.audioKey }),
+  );
+  // Removes its transcript, report and action items too (cascade).
+  await prisma.meeting.delete({ where: { id: meetingId } });
+
+  revalidatePath("/dashboard", "layout");
+  redirect("/dashboard/meetings");
 }

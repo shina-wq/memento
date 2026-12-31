@@ -1,7 +1,16 @@
-// Fills the local database with a demo account and sample meetings.
-// Run with `npm run db:seed`. Safe to re-run: it replaces the demo user's data.
+// Fills the local database with a demo account and sample meetings, and
+// uploads a sample recording to storage.
+// Run with `npm run db:seed`. Safe to re-run: it replaces the demo user's
+// data, including any recordings uploaded to the account.
 import "dotenv/config";
 
+import { readFile } from "node:fs/promises";
+
+import {
+  DeleteObjectCommand,
+  PutObjectCommand,
+  S3Client,
+} from "@aws-sdk/client-s3";
 import { PrismaPg } from "@prisma/adapter-pg";
 import { hashPassword } from "better-auth/crypto";
 
@@ -22,6 +31,9 @@ type SeedMeeting = {
   status: MeetingStatus;
   daysAgo: number;
   minutes: number;
+  // A recording in prisma/seed-audio to upload. Meetings without one show
+  // that their audio is missing.
+  audio?: { file: string; contentType: string; seconds: number };
   error?: string;
   // [speaker, text], spaced 20 seconds apart.
   segments?: [string, string][];
@@ -65,6 +77,12 @@ const meetings: SeedMeeting[] = [
     status: "READY",
     daysAgo: 2,
     minutes: 42,
+    // The transcript below, read by two text-to-speech voices.
+    audio: {
+      file: "sprint-planning.wav",
+      contentType: "audio/wav",
+      seconds: 31,
+    },
     segments: [
       ["Speaker 1", "Let's start with what carried over from last sprint."],
       [
@@ -201,12 +219,33 @@ const prisma = new PrismaClient({
   adapter: new PrismaPg({ connectionString: process.env.DATABASE_URL }),
 });
 
+const bucket = process.env.S3_BUCKET;
+const storage = new S3Client({
+  endpoint: process.env.S3_ENDPOINT,
+  region: process.env.S3_REGION,
+  forcePathStyle: true,
+  credentials: {
+    accessKeyId: process.env.S3_ACCESS_KEY_ID ?? "",
+    secretAccessKey: process.env.S3_SECRET_ACCESS_KEY ?? "",
+  },
+});
+
 function daysFromNow(days: number) {
   return new Date(Date.now() + days * 24 * 60 * 60 * 1000);
 }
 
 async function main() {
-  // Start fresh: deleting the user cascades to all of its data.
+  // Start fresh: delete the demo user's stored recordings, then the user,
+  // which cascades to all of its data.
+  const oldMeetings = await prisma.meeting.findMany({
+    where: { user: { email: DEMO_USER.email } },
+    select: { audioKey: true },
+  });
+  for (const { audioKey } of oldMeetings) {
+    await storage.send(
+      new DeleteObjectCommand({ Bucket: bucket, Key: audioKey }),
+    );
+  }
   await prisma.user.deleteMany({ where: { email: DEMO_USER.email } });
 
   const userId = crypto.randomUUID();
@@ -229,16 +268,22 @@ async function main() {
   });
 
   for (const [index, meeting] of meetings.entries()) {
+    const audio = meeting.audio
+      ? await uploadSeedAudio(meeting.audio)
+      : {
+          // No file is stored; the size is what a 128 kbps MP3 would be.
+          audioKey: `seed/meeting-${index + 1}.mp3`,
+          audioSizeBytes: meeting.minutes * 60 * 16_000,
+          audioContentType: "audio/mpeg",
+          durationSeconds: meeting.minutes * 60,
+        };
+
     const created = await prisma.meeting.create({
       data: {
         userId,
         title: meeting.title,
         status: meeting.status,
-        audioKey: `seed/meeting-${index + 1}.mp3`,
-        // No file is stored yet; the size is what a 128 kbps MP3 would be.
-        audioSizeBytes: meeting.minutes * 60 * 16_000,
-        audioContentType: "audio/mpeg",
-        durationSeconds: meeting.minutes * 60,
+        ...audio,
         error: meeting.error,
         recordedAt: daysFromNow(-meeting.daysAgo),
         segments: {
@@ -277,6 +322,29 @@ async function main() {
   console.log(
     `Seeded ${meetings.length} meetings for ${DEMO_USER.email} (password in prisma/seed.ts).`,
   );
+}
+
+async function uploadSeedAudio({
+  file,
+  contentType,
+  seconds,
+}: NonNullable<SeedMeeting["audio"]>) {
+  const body = await readFile(new URL(`seed-audio/${file}`, import.meta.url));
+  const audioKey = `seed/${file}`;
+  await storage.send(
+    new PutObjectCommand({
+      Bucket: bucket,
+      Key: audioKey,
+      Body: body,
+      ContentType: contentType,
+    }),
+  );
+  return {
+    audioKey,
+    audioSizeBytes: body.length,
+    audioContentType: contentType,
+    durationSeconds: seconds,
+  };
 }
 
 main()
