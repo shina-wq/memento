@@ -41,6 +41,8 @@ export function UploadForm() {
   const router = useRouter();
   const inputRef = useRef<HTMLInputElement>(null);
   const abortRef = useRef<AbortController | null>(null);
+  // The file chosen last, so a slow duration read for an earlier one is ignored.
+  const latestFileRef = useRef<File | null>(null);
 
   const [file, setFile] = useState<File | null>(null);
   const [duration, setDuration] = useState<number>();
@@ -58,7 +60,11 @@ export function UploadForm() {
     errors.sizeBytes ??
     errors.durationSeconds)?.[0];
 
-  // Leaving the page would abandon an upload in progress.
+  // Navigating away inside the app stops the upload instead of letting it
+  // finish in the background and pull the user back to the new meeting.
+  useEffect(() => () => abortRef.current?.abort(), []);
+
+  // Closing or reloading the tab would abandon an upload in progress.
   useEffect(() => {
     if (!busy) return;
     const warn = (event: BeforeUnloadEvent) => event.preventDefault();
@@ -68,6 +74,7 @@ export function UploadForm() {
 
   async function chooseFile(chosen: File | undefined) {
     if (!chosen || busy) return;
+    latestFileRef.current = chosen;
     setFile(chosen);
     setDuration(undefined);
     setFormError(undefined);
@@ -77,6 +84,7 @@ export function UploadForm() {
 
     // Check the file right away, so a wrong file doesn't wait for submit.
     const seconds = await readDuration(chosen);
+    if (latestFileRef.current !== chosen) return;
     setDuration(seconds);
     const result = fileSchema.safeParse({
       fileName: chosen.name,
@@ -90,6 +98,7 @@ export function UploadForm() {
   }
 
   function clearFile() {
+    latestFileRef.current = null;
     setFile(null);
     setDuration(undefined);
     setErrors(withoutFileErrors);
@@ -133,6 +142,8 @@ export function UploadForm() {
       setPhase("saving");
       const completed = await completeUpload({ ...details, key: created.key });
       if (!completed.ok) return showError(completed);
+      // The user left the page while the meeting was being saved.
+      if (controller.signal.aborted) return;
 
       // Stay busy until the next page shows.
       router.push(`/dashboard/meetings/${completed.meetingId}`);

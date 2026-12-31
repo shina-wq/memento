@@ -11,6 +11,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { z } from "zod";
 
+import { Prisma } from "@/generated/prisma/client";
 import { isOwnAudioKey, newAudioKey } from "@/lib/audio-key";
 import { env } from "@/lib/env";
 import { prisma } from "@/lib/prisma";
@@ -128,19 +129,37 @@ export async function completeUpload(
     return { ok: false, error: "The uploaded file isn't valid." };
   }
 
-  const meeting = await prisma.meeting.create({
-    data: {
-      userId: user.id,
-      title,
-      audioKey: key,
-      audioSizeBytes: size,
-      audioContentType: expectedType,
-      durationSeconds:
-        durationSeconds === undefined ? undefined : Math.round(durationSeconds),
-      recordedAt,
-    },
-    select: { id: true },
-  });
+  let meeting;
+  try {
+    meeting = await prisma.meeting.create({
+      data: {
+        userId: user.id,
+        title,
+        audioKey: key,
+        audioSizeBytes: size,
+        audioContentType: expectedType,
+        durationSeconds:
+          durationSeconds === undefined
+            ? undefined
+            : Math.round(durationSeconds),
+        recordedAt,
+      },
+      select: { id: true },
+    });
+  } catch (error) {
+    // Two completions raced past the check above; the other one created it.
+    if (
+      error instanceof Prisma.PrismaClientKnownRequestError &&
+      error.code === "P2002"
+    ) {
+      const created = await prisma.meeting.findUniqueOrThrow({
+        where: { audioKey: key },
+        select: { id: true },
+      });
+      return { ok: true, meetingId: created.id };
+    }
+    throw error;
+  }
 
   // The overview and meetings pages both list meetings.
   revalidatePath("/dashboard", "layout");
@@ -159,9 +178,17 @@ export async function deleteMeeting(
 
   // Audio first: if that fails, the meeting stays and deleting can be
   // retried. Deleting a file that's already gone succeeds.
-  await storage.send(
-    new DeleteObjectCommand({ Bucket: env.S3_BUCKET, Key: meeting.audioKey }),
-  );
+  try {
+    await storage.send(
+      new DeleteObjectCommand({ Bucket: env.S3_BUCKET, Key: meeting.audioKey }),
+    );
+  } catch (error) {
+    console.error("Could not delete a recording from storage:", error);
+    return {
+      ok: false,
+      error: "Couldn't delete the recording from storage. Please try again.",
+    };
+  }
   // Removes its transcript, report and action items too (cascade).
   await prisma.meeting.delete({ where: { id: meetingId } });
 

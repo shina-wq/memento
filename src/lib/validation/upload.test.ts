@@ -112,6 +112,13 @@ describe("recordedAt", () => {
     ).toBe(true);
   });
 
+  test("allows a few minutes of clock difference", () => {
+    const inTwoMinutes = new Date(Date.now() + 2 * 60 * 1000);
+    expect(
+      uploadSchema.safeParse({ ...valid, recordedAt: inTwoMinutes }).success,
+    ).toBe(true);
+  });
+
   test("rejects a future date", () => {
     const tomorrow = new Date(Date.now() + 24 * 60 * 60 * 1000);
     expect(fieldErrors({ ...valid, recordedAt: tomorrow })).toEqual({

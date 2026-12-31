@@ -17,6 +17,9 @@ export function putFile(
   }: { onProgress: (fraction: number) => void; signal: AbortSignal },
 ) {
   return new Promise<void>((resolve, reject) => {
+    // An abort listener added to an already-aborted signal never fires.
+    if (signal.aborted) return reject(new UploadError("Upload cancelled."));
+
     const xhr = new XMLHttpRequest();
     xhr.open("PUT", url);
     // Must match the type signed into the URL.

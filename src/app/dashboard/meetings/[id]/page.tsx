@@ -142,7 +142,18 @@ async function Meeting({ id }: { id: string }) {
 }
 
 async function Recording({ audioKey }: { audioKey: string }) {
-  const url = await getAudioUrl(audioKey);
+  let url;
+  try {
+    url = await getAudioUrl(audioKey);
+  } catch (error) {
+    // Storage being down shouldn't take the whole page with it.
+    console.error("Could not reach storage for a recording:", error);
+    return (
+      <p className="text-sm text-muted-foreground">
+        The recording can&apos;t be loaded right now. Try again in a moment.
+      </p>
+    );
+  }
   if (!url) {
     return (
       <p className="text-sm text-muted-foreground">

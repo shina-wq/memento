@@ -4,7 +4,7 @@
 
 A personal AI meeting assistant. Record or upload a meeting, and get a speaker-labelled transcript, a summary, decisions and action items.
 
-> Work in progress: the foundation (Phase 1) is done; uploads (Phase 2) are next. See the [roadmap](docs/roadmap.md).
+> Work in progress: the foundation (Phase 1) and audio uploads (Phase 2) are done; transcription (Phase 3) is next. See the [overview](docs/overview.md) and the [roadmap](docs/roadmap.md).
 
 ## Tech stack
 
@@ -52,7 +52,7 @@ A personal AI meeting assistant. Record or upload a meeting, and get a speaker-l
    npm run db:migrate
    ```
 
-5. Optionally, add a demo account with sample meetings. Running it again resets that account.
+5. Optionally, add a demo account with sample meetings. It also uploads a short sample recording to Garage, so the containers must be running. Running it again resets that account, including recordings uploaded to it.
 
    ```bash
    npm run db:seed
@@ -69,6 +69,8 @@ To check that the app can reach its services, open [http://localhost:3000/api/he
 ### Troubleshooting
 
 - **"Invalid environment variables" on startup:** the message names each variable that is missing or malformed. Compare your `.env` with `.env.example`.
+- **Uploads fail with a CORS error in the browser console:** the app sets the bucket's CORS rules when it starts, so storage was probably down then. Start the containers and restart `npm run dev`.
+- **"Storage rejected the upload (403)":** upload URLs expire after 15 minutes. Choose the file again and retry.
 - **The health check shows `"error"`:** make sure the containers are running with `docker compose ps`. The server log says why the check failed.
 - **A port is already in use:** stop whatever uses it, or change the port in `docker-compose.yml` and the matching URL in `.env`.
 - **Start over with empty data:** `docker compose down -v` deletes the database and stored files. Then run step 4 again.
@@ -94,8 +96,9 @@ To check that the app can reach its services, open [http://localhost:3000/api/he
 
 ```
 docker/         Config for local services (Garage)
-docs/           Roadmap and design notes
-prisma/         Database schema and migrations
+docs/           Project overview and roadmap
+prisma/         Database schema, migrations and seed script
+  seed-audio/   Sample recording uploaded by the seed
 src/
   app/          Routes, layouts and pages (Next.js App Router)
   components/   App components (dashboard/ holds the sidebar and header)
@@ -116,14 +119,37 @@ Folders are added as they are needed.
 ## Environment and services
 
 - Environment variables are validated with Zod when the server starts (`src/lib/validation/env.ts`). A missing or malformed value fails with a message naming each variable. In server code, read them from `env` in `src/lib/env.ts`, not `process.env`.
-- `src/lib/storage.ts` holds the S3 client for Garage.
+- `src/lib/storage.ts` holds the S3 client for Garage, the bucket's CORS setup and signed playback URLs.
 - `GET /api/health` reports whether the app can reach the database and storage: `{"database":"ok","storage":"ok"}`, or status 503 if either is down.
+
+## Uploads and recordings
+
+Recordings go straight from the browser to storage, never through the Next.js server:
+
+1. `createUpload` (`src/app/dashboard/meetings/actions.ts`) validates the file and returns a presigned PUT URL. The URL lasts 15 minutes and has the file's size and content type signed into it, so storage rejects any other file.
+2. The browser uploads the file with that URL (`src/lib/upload-client.ts`), showing progress.
+3. `completeUpload` checks that the file is in storage and belongs to the user, then creates the meeting with status `UPLOADED`.
+
+Details worth knowing:
+
+- **Limits** (`src/lib/validation/upload.ts`): mp3, m4a, wav, webm, ogg, flac, mp4 and mkv, up to 500 MB and 4 hours. The format comes from the file extension, because browsers report some types inconsistently. Video containers are accepted because OBS records to them.
+- **Keys** look like `audio/{userId}/{uuid}.{ext}`. The server always picks them, and `completeUpload` only accepts keys in the user's own prefix (`src/lib/audio-key.ts`).
+- **The bucket is private.** The meeting page plays audio through a signed URL that lasts an hour.
+- **CORS:** the app sets the bucket's CORS rules on startup (`src/instrumentation.ts`), allowing uploads from `BETTER_AUTH_URL` only.
+- **Checksums:** the S3 client only sends checksums when an operation requires them. Otherwise presigned URLs carry the checksum of an empty body, and storage rejects the real upload.
+- **Deleting a meeting** removes its stored file first, then the meeting and everything attached to it. If the file can't be deleted, the meeting stays, so the delete can be retried.
 
 ## Error handling
 
 - `error.tsx` files catch unexpected errors. The dashboard one keeps the sidebar visible and offers a retry. Server errors show a reference that matches the server log.
 - `not-found.tsx` handles unknown URLs.
 - Expected errors, such as a wrong password, are returned from server actions and shown in the form instead of thrown.
+
+## SEO and icons
+
+- The root layout sets a title template (pages set only their own name), a description, and Open Graph and Twitter tags. `src/app/opengraph-image.tsx` generates the link preview image.
+- `src/app/icon.svg` is the logo mark and follows the browser's light or dark mode. `favicon.ico` and `apple-icon.png` are the same mark as images.
+- Dashboard pages are marked `noindex`. `robots.ts` blocks `/dashboard` and `/api`, and `sitemap.ts` lists the public pages. Both build absolute URLs from `BETTER_AUTH_URL`.
 
 ## Tests
 

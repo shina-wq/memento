@@ -52,7 +52,11 @@ const meetingDetails = {
     .optional(),
   recordedAt: z
     .date()
-    .refine((date) => date <= new Date(), "The date can't be in the future.")
+    // A few minutes of slack, in case the browser's clock runs ahead.
+    .refine(
+      (date) => date.getTime() <= Date.now() + 5 * 60 * 1000,
+      "The date can't be in the future.",
+    )
     .optional(),
 };
 
